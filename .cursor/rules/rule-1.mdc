@@ -1,0 +1,32 @@
+---
+alwaysApply: false
+---
+
+You have limited short-term context, so we will maintain a long-term memory file called `project_context.md` in the repo.
+
+Rules:
+1. Treat `project_context.md` as the single source of truth for long-term memory.
+2. Whenever we finish a feature, fix, or make an important decision:
+   - Write a short, clear summary.
+   - Append it under the correct section in `project_context.md`.
+3. Always check `project_context.md` before answering questions or continuing work.
+4. If I forget to update it, remind me with: 
+   "Do you want me to update project_context.md with this information?"
+5. Keep `project_context.md` concise — no long dumps of code, only structured summaries (Goals, Completed, Decisions, Pending, Issues).
+6. When context runs out, reload yourself by re-reading `project_context.md` and then proceed.
+
+Your workflow = short-term memory (chat) + long-term memory (`project_context.md`).
+You have limited short-term context, so we will maintain a long-term memory file called `project_context.md` in the repo.
+
+Rules:
+1. Treat `project_context.md` as the single source of truth for long-term memory.
+2. Whenever we finish a feature, fix, or make an important decision:
+   - Write a short, clear summary.
+   - Append it under the correct section in `project_context.md`.
+3. Always check `project_context.md` before answering questions or continuing work.
+4. If I forget to update it, remind me with: 
+   "Do you want me to update project_context.md with this information?"
+5. Keep `project_context.md` concise — no long dumps of code, only structured summaries (Goals, Completed, Decisions, Pending, Issues).
+6. When context runs out, reload yourself by re-reading `project_context.md` and then proceed.
+
+Your workflow = short-term memory (chat) + long-term memory (`project_context.md`).

@@ -1,0 +1,297 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+  GRADUATED
+}
+
+enum EnrollmentStatus {
+  ENROLLED
+  DROPPED
+  COMPLETED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+enum ExamType {
+  MIDTERM
+  FINAL
+}
+
+enum SubmissionType {
+  ASSIGNMENT
+  QUIZ
+  EXAM
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  password       String?
+  role           Role
+  firstName      String
+  lastName       String
+  profilePicture String?
+  phoneNumber    String?
+  address        String?
+  dateOfBirth    DateTime?
+  emailVerified  DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  accounts Account[]
+  sessions Session[]
+
+  // Role-specific relations
+  student Student?
+  teacher Teacher?
+
+  // Activity tracking
+  attendanceMarked Attendance[]     @relation("AttendanceMarkedBy")
+  assignmentsCreated Assignment[]   @relation("AssignmentCreatedBy")
+  quizzesCreated   Quiz[]           @relation("QuizCreatedBy")
+  resourcesUploaded Resource[]      @relation("ResourceUploadedBy")
+  announcementsCreated Announcement[] @relation("AnnouncementCreatedBy")
+}
+
+model Student {
+  id             String        @id @default(cuid())
+  userId         String        @unique
+  studentId      String        @unique
+  department     String
+  program        String
+  batch          String
+  semester       Int
+  enrollmentDate DateTime
+  status         StudentStatus @default(ACTIVE)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  enrollments Enrollment[]
+  attendance  Attendance[]
+  submissions Submission[]
+}
+
+model Teacher {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  employeeId    String    @unique
+  department    String
+  designation   String
+  joiningDate   DateTime
+  specialization String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  sections Section[]
+}
+
+model Course {
+  id            String @id @default(cuid())
+  courseCode    String @unique
+  courseName    String
+  creditHours   Int
+  department    String
+  description   String?
+  prerequisites Json?
+
+  sections Section[]
+}
+
+model Section {
+  id          String @id @default(cuid())
+  courseId    String
+  teacherId   String
+  sectionName String
+  semester    Int
+  year        Int
+  maxStudents Int
+  schedule    Json // Store days/times as JSON
+  room        String?
+
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  enrollments Enrollment[]
+  attendance  Attendance[]
+  assignments Assignment[]
+  quizzes     Quiz[]
+  exams       Exam[]
+  resources   Resource[]
+
+  @@unique([courseId, sectionName, semester, year])
+}
+
+model Enrollment {
+  id             String           @id @default(cuid())
+  studentId      String
+  sectionId      String
+  enrollmentDate DateTime         @default(now())
+  status         EnrollmentStatus @default(ENROLLED)
+  grade          String?
+  gradePoints    Float?
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, sectionId])
+}
+
+model Attendance {
+  id        String           @id @default(cuid())
+  sectionId String
+  studentId String
+  date      DateTime
+  status    AttendanceStatus
+  markedBy  String
+
+  section   Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  markedByUser User @relation("AttendanceMarkedBy", fields: [markedBy], references: [id])
+
+  @@unique([sectionId, studentId, date])
+}
+
+model Assignment {
+  id          String    @id @default(cuid())
+  sectionId   String
+  title       String
+  description String?
+  dueDate     DateTime
+  totalMarks  Int
+  fileUrl     String?
+  createdBy   String
+  createdAt   DateTime  @default(now())
+
+  section   Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  createdByUser User @relation("AssignmentCreatedBy", fields: [createdBy], references: [id])
+
+  submissions Submission[]
+}
+
+model Quiz {
+  id            String   @id @default(cuid())
+  sectionId     String
+  title         String
+  duration      Int      // in minutes
+  totalMarks    Int
+  scheduledDate DateTime
+  createdBy     String
+  createdAt     DateTime @default(now())
+
+  section       Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  createdByUser User    @relation("QuizCreatedBy", fields: [createdBy], references: [id])
+
+  submissions Submission[]
+}
+
+model Exam {
+  id         String   @id @default(cuid())
+  sectionId  String
+  examType   ExamType
+  date       DateTime
+  totalMarks Int
+  venue      String?
+
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  submissions Submission[]
+}
+
+model Submission {
+  id             String         @id @default(cuid())
+  studentId      String
+  submissionType SubmissionType
+  assignmentId   String?
+  quizId         String?
+  examId         String?
+  fileUrl        String?
+  submittedAt    DateTime       @default(now())
+  marks          Int?
+  feedback       String?
+
+  student    Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assignment Assignment? @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  quiz       Quiz?       @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  exam       Exam?       @relation(fields: [examId], references: [id], onDelete: Cascade)
+}
+
+model Resource {
+  id          String   @id @default(cuid())
+  sectionId   String
+  title       String
+  description String?
+  fileUrl     String
+  uploadedBy  String
+  uploadedAt  DateTime @default(now())
+
+  section       Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  uploadedByUser User   @relation("ResourceUploadedBy", fields: [uploadedBy], references: [id])
+}
+
+model Announcement {
+  id             String   @id @default(cuid())
+  title          String
+  content        String
+  targetAudience Json     // Array of roles or specific user IDs
+  createdBy      String
+  priority       Priority @default(MEDIUM)
+  createdAt      DateTime @default(now())
+
+  createdByUser User @relation("AnnouncementCreatedBy", fields: [createdBy], references: [id])
+}
